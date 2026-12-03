@@ -7,7 +7,6 @@ from app.models.user import User
 from app.models.listing import Listing
 from app.models.transaction import Transaction
 from app.models.report import Report
-from app.models.verification import Verification
 from app.models.category import Category
 from app.schemas.user import UserOut
 from app.api.deps import get_admin_user
@@ -26,7 +25,6 @@ def admin_dashboard(
     total_listings = db.query(Listing).count()
     active_listings = db.query(Listing).filter(Listing.is_active == True).count()
     total_transactions = db.query(Transaction).count()
-    pending_verifications = db.query(Verification).filter(Verification.status == "pending").count()
     open_reports = db.query(Report).filter(Report.status == "open").count()
     return {
         "total_users": total_users,
@@ -35,7 +33,6 @@ def admin_dashboard(
         "total_listings": total_listings,
         "active_listings": active_listings,
         "total_transactions": total_transactions,
-        "pending_verifications": pending_verifications,
         "open_reports": open_reports,
     }
 

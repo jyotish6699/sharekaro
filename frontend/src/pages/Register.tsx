@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { authAPI } from '../services/api';
 import { Mail, Lock, User as UserIcon, AlertCircle } from 'lucide-react';
 
@@ -8,6 +8,7 @@ export default function Register() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -15,7 +16,7 @@ export default function Register() {
     setLoading(true);
     try {
       await authAPI.register(form);
-      navigate('/login');
+      navigate('/login', { state: location.state });
     } catch (err: any) {
       setError(err.response?.data?.detail || 'Registration failed.');
     } finally {
@@ -47,14 +48,14 @@ export default function Register() {
             </div>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Email (LPU)</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
             <div className="relative">
               <Mail size={18} className="absolute left-3 top-3 text-gray-400" />
-              <input type="email" value={form.email} onChange={(e) => setForm({...form, email: e.target.value})} placeholder="student@lpu.edu.in" className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none" required />
+              <input type="email" value={form.email} onChange={(e) => setForm({...form, email: e.target.value})} placeholder="you@example.com" className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none" required />
             </div>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Student ID</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Student ID (optional)</label>
             <input type="text" value={form.student_id} onChange={(e) => setForm({...form, student_id: e.target.value})} placeholder="LPU21001" className="w-full pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none" />
           </div>
           <div>

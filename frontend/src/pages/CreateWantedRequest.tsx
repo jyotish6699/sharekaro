@@ -1,11 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { categoryAPI, wantedRequestAPI } from '../services/api';
-import { useAuth } from '../context/AuthContext';
 import { List, Plus } from 'lucide-react';
 
 export default function CreateWantedRequest() {
-  const { user } = useAuth();
   const navigate = useNavigate();
   const [cats, setCats] = useState<any[]>([]);
   const [f, setF] = useState({t:'',d:'',c:'',mb:'',rd:''});
@@ -24,8 +22,6 @@ export default function CreateWantedRequest() {
     } catch (e: any) { setErr(e.response?.data?.detail || 'Failed.'); }
     finally { setLoad(false); }
   };
-
-  if (!user) return <div className="text-center py-20">Please log in.</div>;
 
   return (
     <div className="min-h-screen bg-gray-50 p-4">

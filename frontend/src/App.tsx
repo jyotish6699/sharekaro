@@ -21,34 +21,40 @@ import AdminDashboard from './pages/AdminDashboard';
 import Navbar from './components/Navbar';
 import PrivateRoute from './components/PrivateRoute';
 
-function App() {
+function AppRoutes() {
   const { isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) return null;
 
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <Navbar isAuthenticated={isAuthenticated} />
-        <Routes>
-          <Route path="/" element={<Landing />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/dashboard" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
-          <Route path="/marketplace" element={<PrivateRoute><Marketplace /></PrivateRoute>} />
-          <Route path="/listings/:id" element={<PrivateRoute><ListingDetail /></PrivateRoute>} />
-          <Route path="/listings/create" element={<PrivateRoute><CreateListing /></PrivateRoute>} />
-          <Route path="/wanted-requests" element={<PrivateRoute><WantedRequests /></PrivateRoute>} />
-          <Route path="/wanted-requests/create" element={<PrivateRoute><CreateWantedRequest /></PrivateRoute>} />
-          <Route path="/profile" element={<PrivateRoute><Profile /></PrivateRoute>} />
-          <Route path="/transactions" element={<PrivateRoute><Transactions /></PrivateRoute>} />
-          <Route path="/messages" element={<PrivateRoute><Messages /></PrivateRoute>} />
-          <Route path="/notifications" element={<PrivateRoute><Notifications /></PrivateRoute>} />
-          <Route path="/admin" element={<PrivateRoute><AdminDashboard /></PrivateRoute>} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </AuthProvider>
+      <Navbar isAuthenticated={isAuthenticated} />
+      <Routes>
+        <Route path="/" element={<Landing />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/dashboard" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
+        <Route path="/marketplace" element={<Marketplace />} />
+        <Route path="/listings/:id" element={<ListingDetail />} />
+        <Route path="/listings/create" element={<PrivateRoute><CreateListing /></PrivateRoute>} />
+        <Route path="/wanted-requests" element={<WantedRequests />} />
+        <Route path="/wanted-requests/create" element={<PrivateRoute><CreateWantedRequest /></PrivateRoute>} />
+        <Route path="/profile" element={<PrivateRoute><Profile /></PrivateRoute>} />
+        <Route path="/transactions" element={<PrivateRoute><Transactions /></PrivateRoute>} />
+        <Route path="/messages" element={<PrivateRoute><Messages /></PrivateRoute>} />
+        <Route path="/notifications" element={<PrivateRoute><Notifications /></PrivateRoute>} />
+        <Route path="/admin" element={<PrivateRoute><AdminDashboard /></PrivateRoute>} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
     </BrowserRouter>
+  );
+}
+
+function App() {
+  return (
+    <AuthProvider>
+      <AppRoutes />
+    </AuthProvider>
   );
 }
 

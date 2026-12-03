@@ -8,7 +8,7 @@ from app.models.review import Review
 from app.models.transaction import Transaction
 from app.models.user import User
 from app.schemas.review import ReviewCreate, ReviewOut
-from app.api.deps import get_current_active_user, get_current_verified_user
+from app.api.deps import get_current_active_user
 
 router = APIRouter()
 
@@ -17,7 +17,7 @@ router = APIRouter()
 def create_review(
     review_in: ReviewCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_verified_user),
+    current_user: User = Depends(get_current_active_user),
 ):
     # Verify transaction exists and is completed
     tx = db.query(Transaction).filter(Transaction.id == review_in.transaction_id).first()

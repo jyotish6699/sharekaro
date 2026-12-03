@@ -44,6 +44,7 @@ class ListingImageOut(ListingImageBase):
 class ListingOut(ListingBase):
     id: int
     owner_id: int
+    owner_name: str
     is_available: bool
     is_active: bool
     images: List[ListingImageOut] = []

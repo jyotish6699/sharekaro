@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { authAPI } from '../services/api';
+import { authAPI, getErrorMessage } from '../services/api';
 import { Mail, Lock, AlertCircle } from 'lucide-react';
 
 export default function Login() {
@@ -11,6 +11,7 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -23,9 +24,13 @@ export default function Login() {
       const user = me.data;
       localStorage.setItem('user', JSON.stringify(user));
       login(res.data.access_token, user);
-      navigate('/dashboard');
+      const from = location.state?.from;
+      const destination = typeof from?.pathname === 'string'
+        ? `${from.pathname}${from.search || ''}${from.hash || ''}`
+        : '/dashboard';
+      navigate(destination, { replace: true });
     } catch (err: any) {
-      setError(err.response?.data?.detail || 'Login failed. Please try again.');
+      setError(getErrorMessage(err, 'Login failed. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -59,7 +64,7 @@ export default function Login() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="student@lpu.edu.in"
+                placeholder="you@example.com"
                 className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none transition"
                 required
               />
@@ -94,13 +99,13 @@ export default function Login() {
 
         <p className="mt-8 text-center text-sm text-gray-600">
           Don&#39;t have an account?{' '}
-          <Link to="/register" className="text-primary-600 font-semibold hover:underline">
+          <Link to="/register" state={location.state} className="text-primary-600 font-semibold hover:underline">
             Sign up
           </Link>
         </p>
 
         <div className="mt-8 text-center text-xs text-gray-400">
-          Demo accounts: student1@lpu.edu.in / password123<br />
+          Demo student: student2@lpu.edu.in / password123<br />
           Admin: admin@sharekaro.local / admin123
         </div>
       </div>

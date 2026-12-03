@@ -7,7 +7,7 @@ from app.models.wanted_request import WantedRequest
 from app.models.category import Category
 from app.models.user import User
 from app.schemas.wanted_request import WantedRequestCreate, WantedRequestUpdate, WantedRequestOut
-from app.api.deps import get_current_active_user, get_current_verified_user
+from app.api.deps import get_current_active_user
 
 router = APIRouter()
 
@@ -16,7 +16,7 @@ router = APIRouter()
 def create_wanted_request(
     request_in: WantedRequestCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_verified_user),
+    current_user: User = Depends(get_current_active_user),
 ):
     category = db.query(Category).filter(Category.id == request_in.category_id).first()
     if not category:

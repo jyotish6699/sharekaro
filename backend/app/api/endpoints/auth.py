@@ -37,7 +37,6 @@ def register(user_in: UserCreate, db: Session = Depends(get_db)):
         student_id=user_in.student_id,
         role="student",
         is_active=True,
-        is_verified=False,
     )
     db.add(db_user)
     db.commit()

@@ -6,7 +6,7 @@ from app.database import get_db
 from app.models.conversation import Conversation
 from app.models.message import Message
 from app.models.user import User
-from app.schemas.message import MessageCreate, MessageOut, ConversationOut
+from app.schemas.message import MessageBase, MessageOut, ConversationOut
 from app.api.deps import get_current_active_user
 
 router = APIRouter()
@@ -28,6 +28,11 @@ def create_conversation(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
 ):
+    if participant2_id == current_user.id:
+        raise HTTPException(status_code=400, detail="Cannot start a conversation with yourself")
+    if not db.query(User).filter(User.id == participant2_id, User.is_active.is_(True)).first():
+        raise HTTPException(status_code=404, detail="Student not found")
+
     # Check if conversation already exists
     conv = db.query(Conversation).filter(
         ((Conversation.participant1_id == current_user.id) & (Conversation.participant2_id == participant2_id)) |
@@ -59,7 +64,7 @@ def get_messages(
 @router.post("/conversations/{conversation_id}/messages", response_model=MessageOut)
 def send_message(
     conversation_id: int,
-    msg_in: MessageCreate,
+    msg_in: MessageBase,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
 ):

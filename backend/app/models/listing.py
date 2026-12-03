@@ -21,3 +21,7 @@ class Listing(BaseModel):
     owner = relationship("User", back_populates="listings")
     images = relationship("ListingImage", back_populates="listing", cascade="all, delete-orphan")
     transactions = relationship("Transaction", back_populates="listing")
+
+    @property
+    def owner_name(self):
+        return self.owner.full_name

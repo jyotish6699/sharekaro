@@ -2,6 +2,26 @@ import axios, { AxiosError } from 'axios';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8001';
 
+export function getAssetUrl(path?: string | null) {
+  if (!path) return undefined;
+  if (/^https?:\/\//i.test(path)) return path;
+  return new URL(path, `${API_BASE_URL.replace(/\/$/, '')}/`).toString();
+}
+
+export function getErrorMessage(error: unknown, fallback: string) {
+  if (axios.isAxiosError(error)) {
+    const detail: unknown = error.response?.data?.detail;
+    if (typeof detail === 'string') return detail;
+    if (Array.isArray(detail)) {
+      const messages = detail
+        .map((item) => typeof item === 'object' && item !== null && 'msg' in item ? String(item.msg) : '')
+        .filter(Boolean);
+      if (messages.length) return messages.join(' ');
+    }
+  }
+  return error instanceof Error ? error.message : fallback;
+}
+
 const api = axios.create({
   baseURL: API_BASE_URL,
   headers: {
@@ -96,6 +116,7 @@ export const listingAPI = {
     is_available?: boolean;
     hostel_block?: string;
     free_only?: boolean;
+    owner_id?: number;
   }) => api.get('/api/listings/', { params }),
 
   create: (data: FormData) => api.post('/api/listings/', data, {
@@ -230,22 +251,6 @@ export const reportAPI = {
 
   update: (id: number, status: string) =>
     api.put(`/api/reports/${id}`, {}, { params: { status } }),
-};
-
-export const verificationAPI = {
-  submit: (data: {
-    student_id_document_url?: string;
-  }) => api.post('/api/verification/', data),
-
-  getMe: () => api.get('/api/verification/me'),
-
-  list: (params?: { status?: string }) =>
-    api.get('/api/verification/', { params }),
-
-  review: (id: number, data: {
-    status: string;
-    admin_notes?: string;
-  }) => api.put(`/api/verification/${id}`, data),
 };
 
 export const adminAPI = {
