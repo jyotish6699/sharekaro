@@ -34,4 +34,4 @@ class User(BaseModel):
     sent_conversations = relationship("Conversation", foreign_keys="Conversation.participant1_id", back_populates="participant1")
     received_conversations = relationship("Conversation", foreign_keys="Conversation.participant2_id", back_populates="participant2")
     reports = relationship("Report", foreign_keys="Report.reporter_id", back_populates="reporter")
-    verification = relationship("Verification", back_populates="user", uselist=False)
+    verification = relationship("Verification", back_populates="user", uselist=False, foreign_keys="Verification.user_id")

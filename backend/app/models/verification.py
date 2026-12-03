@@ -13,6 +13,6 @@ class Verification(BaseModel):
     reviewed_by = Column(Integer, ForeignKey("users.id"), nullable=True)
     reviewed_at = Column(DateTime(timezone=True), nullable=True)
 
-    user = relationship("User", back_populates="verification")
+    user = relationship("User", back_populates="verification", foreign_keys="Verification.user_id")
 
     from sqlalchemy.sql import func
