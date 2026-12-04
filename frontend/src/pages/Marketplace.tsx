@@ -19,7 +19,13 @@ export default function Marketplace() {
   const loadListings = async () => {
     setLoading(true);
     try {
-      const res = await listingAPI.list({ search: search || undefined, category_id: categoryId || undefined });
+      const maxPrice = priceFilter && priceFilter !== '0' ? Number(priceFilter) : undefined;
+      const res = await listingAPI.list({
+        search: search || undefined,
+        category_id: categoryId || undefined,
+        max_price: maxPrice,
+        free_only: priceFilter === '0' ? true : undefined,
+      });
       setListings(res.data);
     } catch {}
     setLoading(false);
@@ -71,7 +77,7 @@ export default function Marketplace() {
         {!loading && listings.length > 0 && (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {listings.map((l: any) => (
-              <div key={l.id} className="bg-white rounded-xl border border-gray-100 shadow-sm hover:shadow-md transition overflow-hidden">
+              <Link key={l.id} to={`/listings/${l.id}`} className="block bg-white rounded-xl border border-gray-100 shadow-sm hover:shadow-md hover:-translate-y-1 transition overflow-hidden focus:outline-none focus:ring-2 focus:ring-primary-500">
                 <div className="h-48 relative overflow-hidden">
                   {l.primary_image ? (
                     <img src={l.primary_image} alt={l.title} className="w-full h-full object-cover" />
@@ -83,9 +89,7 @@ export default function Marketplace() {
                   )}
                 </div>
                 <div className="p-4">
-                  <Link to={`/listings/${l.id}`}>
-                    <h3 className="font-semibold text-gray-900 line-clamp-1 mb-1">{l.title}</h3>
-                  </Link>
+                  <h3 className="font-semibold text-gray-900 line-clamp-1 mb-1">{l.title}</h3>
                   <p className="text-gray-500 text-sm line-clamp-2 mb-3">{l.description}</p>
                   <div className="flex justify-between items-end">
                     <span className="text-lg font-bold text-primary-600">₹{l.price}</span>
@@ -95,7 +99,7 @@ export default function Marketplace() {
                     <span>{l.owner_name}</span>
                   </div>
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         )}

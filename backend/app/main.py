@@ -1,3 +1,5 @@
+import os
+
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -22,6 +24,7 @@ app.add_middleware(
 )
 
 # Serve uploaded images locally during development
+os.makedirs(settings.local_storage_path, exist_ok=True)
 app.mount("/uploads", StaticFiles(directory=settings.local_storage_path), name="uploads")
 
 # Include API routes

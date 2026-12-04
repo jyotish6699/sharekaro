@@ -25,21 +25,41 @@ export default function Login() {
       login(res.data.access_token, user);
       navigate('/dashboard');
     } catch (err: any) {
-      setError(err.response?.data?.detail || 'Login failed. Please try again.');
+      if (!err.response) {
+        setError('Cannot connect to the backend. Start it on http://localhost:8000, then try again.');
+      } else {
+        setError(err.response.data?.detail || 'Login failed. Please check your email and password.');
+      }
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
-      <div className="max-w-md w-full bg-white p-8 rounded-xl shadow-lg border border-gray-100">
+    <div
+      className="min-h-screen flex items-center justify-center px-4 py-16 relative"
+      style={{
+        backgroundImage: `url('https://upload.wikimedia.org/wikipedia/commons/thumb/b/b0/Lovely_Professional_University%2C_Phagwara.jpg/1280px-Lovely_Professional_University%2C_Phagwara.jpg')`,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+      }}
+    >
+      <div className="absolute inset-0 bg-black/55" />
+      <div className="max-w-md w-full bg-white/95 backdrop-blur p-8 rounded-2xl shadow-2xl border border-white relative z-10">
         <div className="text-center mb-8">
-          <div className="bg-primary-600 w-16 h-16 rounded-xl flex items-center justify-center mx-auto mb-4">
-            <Mail size={28} className="text-white" />
+          {/* LPU branding */}
+          <div className="flex items-center justify-center gap-2 mb-3">
+            <span className="text-3xl">🎓</span>
+            <div className="text-left">
+              <span className="block text-[10px] font-bold tracking-widest text-primary-600 uppercase">Lovely Professional University</span>
+              <span className="block text-xl font-black text-gray-900 leading-none">ShareKaro</span>
+            </div>
+          </div>
+          <div className="bg-primary-600 w-14 h-14 rounded-xl flex items-center justify-center mx-auto mb-4 shadow-md">
+            <Mail size={26} className="text-white" />
           </div>
           <h2 className="text-2xl font-bold text-gray-900">Welcome back</h2>
-          <p className="text-gray-600">Sign in to your ShareKaro account</p>
+          <p className="text-gray-500 text-sm">Sign in to your ShareKaro account</p>
         </div>
 
         {error && (

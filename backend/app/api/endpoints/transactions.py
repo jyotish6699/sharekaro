@@ -6,11 +6,16 @@ from datetime import datetime, timezone
 from app.database import get_db
 from app.models.transaction import Transaction
 from app.models.listing import Listing
+from app.models.notification import Notification
 from app.models.user import User
 from app.schemas.transaction import TransactionCreate, TransactionUpdate, TransactionOut
 from app.api.deps import get_current_active_user, get_current_verified_user, get_admin_user
 
 router = APIRouter()
+
+
+def _notify(db: Session, user_id: int, title: str, content: str, type_: str):
+    db.add(Notification(user_id=user_id, title=title, content=content, type=type_))
 
 
 @router.post("/", response_model=TransactionOut, status_code=status.HTTP_201_CREATED)
@@ -41,6 +46,21 @@ def create_transaction(
         end_date=tx_in.end_date,
     )
     db.add(db_tx)
+    db.flush()  # get db_tx.id
+
+    # Notify the listing owner about the new request
+    action = "borrow" if agreed_price == 0 else "rent"
+    _notify(
+        db,
+        user_id=listing.owner_id,
+        title=f"New {action} request on \"{listing.title}\"",
+        content=(
+            f"{current_user.full_name} has requested to {action} your item \"{listing.title}\". "
+            f"Go to Transactions to accept or message them."
+        ),
+        type_="rental_request",
+    )
+
     db.commit()
     db.refresh(db_tx)
     return db_tx
@@ -106,14 +126,31 @@ def update_transaction(
     # Set timestamps for specific statuses
     if "status" in update_data:
         now = datetime.now(timezone.utc)
-        if update_data["status"] == "handed_over":
+        new_status = update_data["status"]
+        if new_status == "handed_over":
             tx.handover_confirmed_at = now
-        elif update_data["status"] == "received":
+        elif new_status == "received":
             tx.receipt_confirmed_at = now
-        elif update_data["status"] == "returned":
+        elif new_status == "returned":
             tx.return_confirmed_at = now
-        elif update_data["status"] == "completed":
+        elif new_status == "completed":
             tx.owner_return_confirmed_at = now
+
+        # Notify the other party of the status change
+        listing = db.query(Listing).filter(Listing.id == tx.listing_id).first()
+        item_name = listing.title if listing else f"listing #{tx.listing_id}"
+        status_messages = {
+            "agreed":      (tx.borrower_id, "Request accepted!", f"Your request for \"{item_name}\" has been accepted. Arrange a handover on campus."),
+            "cancelled":   (tx.borrower_id, "Request cancelled", f"The transaction for \"{item_name}\" was cancelled."),
+            "handed_over": (tx.borrower_id, "Item handed over", f"The owner confirmed handing over \"{item_name}\". Please confirm receipt."),
+            "returned":    (tx.owner_id,    "Item returned", f"{item_name} has been marked as returned. Please confirm and complete the transaction."),
+            "completed":   (tx.borrower_id, "Transaction completed", f"The transaction for \"{item_name}\" is complete. You can now leave a review."),
+        }
+        if new_status in status_messages:
+            notify_user, title, content = status_messages[new_status]
+            # Notify the other party (not the one who triggered the update)
+            if notify_user != current_user.id:
+                _notify(db, notify_user, title, content, "transaction_update")
 
     db.commit()
     db.refresh(tx)

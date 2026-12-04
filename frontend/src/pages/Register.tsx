@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { authAPI } from '../services/api';
+import { useAuth } from '../context/AuthContext';
 import { Mail, Lock, User as UserIcon, AlertCircle } from 'lucide-react';
 
 export default function Register() {
@@ -8,6 +9,7 @@ export default function Register() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const { login } = useAuth();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -15,21 +17,39 @@ export default function Register() {
     setLoading(true);
     try {
       await authAPI.register(form);
-      navigate('/login');
+      const tokenResponse = await authAPI.login({ email: form.email, password: form.password });
+      const profileResponse = await authAPI.getMe();
+      login(tokenResponse.data.access_token, profileResponse.data);
+      navigate('/dashboard');
     } catch (err: any) {
-      setError(err.response?.data?.detail || 'Registration failed.');
+      setError(err.response?.data?.detail || 'Unable to reach the server. Start the backend at http://localhost:8000 and try again.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
-      <div className="max-w-md w-full bg-white p-8 rounded-xl shadow-lg border border-gray-100">
+    <div
+      className="min-h-screen flex items-center justify-center px-4 py-12 relative"
+      style={{
+        backgroundImage: `url('https://upload.wikimedia.org/wikipedia/commons/thumb/b/b0/Lovely_Professional_University%2C_Phagwara.jpg/1280px-Lovely_Professional_University%2C_Phagwara.jpg')`,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+      }}
+    >
+      <div className="absolute inset-0 bg-black/55" />
+      <div className="max-w-md w-full bg-white/95 backdrop-blur p-8 sm:p-10 rounded-2xl shadow-2xl border border-white relative z-10">
         <div className="text-center mb-8">
-          <div className="bg-primary-600 w-16 h-16 rounded-xl flex items-center justify-center mx-auto mb-4"><UserIcon size={28} className="text-white" /></div>
+          <div className="flex items-center justify-center gap-2 mb-3">
+            <span className="text-3xl">🎓</span>
+            <div className="text-left">
+              <span className="block text-[10px] font-bold tracking-widest text-primary-600 uppercase">Lovely Professional University</span>
+              <span className="block text-xl font-black text-gray-900 leading-none">ShareKaro</span>
+            </div>
+          </div>
+          <div className="bg-primary-600 w-14 h-14 rounded-xl flex items-center justify-center mx-auto mb-4 shadow-md"><UserIcon size={26} className="text-white" /></div>
           <h2 className="text-2xl font-bold text-gray-900">Create Account</h2>
-          <p className="text-gray-600">Join ShareKaro as an LPU student</p>
+          <p className="text-gray-500 text-sm">Join LPU's trusted borrowing community</p>
         </div>
 
         {error && (
@@ -50,12 +70,14 @@ export default function Register() {
             <label className="block text-sm font-medium text-gray-700 mb-1">Email (LPU)</label>
             <div className="relative">
               <Mail size={18} className="absolute left-3 top-3 text-gray-400" />
-              <input type="email" value={form.email} onChange={(e) => setForm({...form, email: e.target.value})} placeholder="student@lpu.edu.in" className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none" required />
+              <input type="email" value={form.email} onChange={(e) => setForm({...form, email: e.target.value})} placeholder="12345678@lpu.edu.in" className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none" required />
             </div>
+            <p className="text-xs text-gray-400 mt-1">Must be your @lpu.edu.in email</p>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Student ID</label>
-            <input type="text" value={form.student_id} onChange={(e) => setForm({...form, student_id: e.target.value})} placeholder="LPU21001" className="w-full pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none" />
+            <label className="block text-sm font-medium text-gray-700 mb-1">LPU Registration ID</label>
+            <input type="text" value={form.student_id} onChange={(e) => setForm({...form, student_id: e.target.value})} placeholder="e.g. 12345678 (8 digits)" pattern="\d{8}" className="w-full pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none" required />
+            <p className="text-xs text-gray-400 mt-1">Your 8-digit LPU registration number</p>
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
@@ -79,7 +101,7 @@ export default function Register() {
             </div>
           </div>
 
-          <button type="submit" disabled={loading} className="w-full bg-primary-600 text-white py-3 rounded-lg font-semibold hover:bg-primary-700 disabled:opacity-50 transition">
+          <button type="submit" disabled={loading} className="w-full bg-primary-600 text-white py-3 rounded-xl font-semibold shadow-lg shadow-primary-200 hover:bg-primary-700 hover:-translate-y-0.5 disabled:opacity-50 transition">
             {loading ? 'Creating account...' : 'Create Account'}
           </button>
         </form>

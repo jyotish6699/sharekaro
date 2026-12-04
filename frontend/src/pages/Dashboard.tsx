@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { listingAPI } from '../services/api';
 import { List, Shield, Star } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -23,6 +24,13 @@ export default function Dashboard() {
             {user?.is_verified ? (<span className="flex items-center gap-1"><Shield size={14} /> Verified</span>) : (<span className="flex items-center gap-1"><Shield className="text-gray-400" size={14} /> Unverified</span>)}
           </div>
         </div>
+
+        {!user?.is_verified && (
+          <div className="mb-8 flex flex-col gap-4 rounded-2xl border border-amber-200 bg-amber-50 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div><p className="font-semibold text-amber-950">Verify your LPU student account</p><p className="text-sm text-amber-800">Verification is required before you can send borrow or rent requests.</p></div>
+            <Link to="/verify" className="rounded-lg bg-primary-600 px-5 py-2.5 text-center font-semibold text-white hover:bg-primary-700">Verify now</Link>
+          </div>
+        )}
 
         <div className="grid md:grid-cols-4 gap-6 mb-8">
           <div className="bg-white p-6 rounded-xl border border-gray-100 shadow-sm"><div className="flex justify-between items-start"><div><p className="text-gray-500 text-sm">Active Listings</p><h3 className="text-2xl font-bold">{user?.active_listings || 0}</h3></div><div className="p-2 bg-blue-50 rounded-lg"><List size={24} className="text-blue-600" /></div></div></div>

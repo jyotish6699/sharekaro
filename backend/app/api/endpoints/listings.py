@@ -11,7 +11,7 @@ from app.models.category import Category
 from app.schemas.listing import (
     ListingCreate, ListingUpdate, ListingOut, ListingListOut, ListingImageOut
 )
-from app.api.deps import get_current_active_user, get_current_verified_user, get_admin_user
+from app.api.deps import get_current_active_user, get_admin_user
 from app.config import settings
 
 router = APIRouter()
@@ -34,7 +34,7 @@ async def create_listing(
     hostel_block: Optional[str] = Form(None),
     files: List[UploadFile] = File([]),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_verified_user),
+    current_user: User = Depends(get_current_active_user),
 ):
     _ensure_upload_dir()
     category = db.query(Category).filter(Category.id == category_id).first()

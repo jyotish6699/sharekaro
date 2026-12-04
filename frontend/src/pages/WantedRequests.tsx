@@ -17,8 +17,6 @@ export default function WantedRequests() {
     setLoading(false);
   };
 
-  if (!user) return <div className="text-center py-20">Please log in.</div>;
-
   return (
     <div className="min-h-screen bg-gray-50 p-4">
       <div className="max-w-4xl mx-auto">
@@ -27,7 +25,7 @@ export default function WantedRequests() {
             <h1 className="text-2xl font-bold text-gray-900">Wanted Requests</h1>
             <p className="text-gray-600">Items other students are looking for</p>
           </div>
-          <Link to="/wanted-requests/create" className="bg-primary-600 text-white px-5 py-2.5 rounded-lg font-semibold hover:bg-primary-700 flex items-center gap-2"><Plus size={18} /> Create Request</Link>
+          <Link to={user ? '/wanted-requests/create' : '/login'} className="bg-primary-600 text-white px-5 py-2.5 rounded-lg font-semibold hover:bg-primary-700 flex items-center gap-2"><Plus size={18} /> Create Request</Link>
         </div>
 
         <div className="relative">

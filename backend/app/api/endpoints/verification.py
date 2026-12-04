@@ -20,7 +20,16 @@ def submit_verification(
     existing = db.query(Verification).filter(Verification.user_id == current_user.id).first()
     if existing:
         raise HTTPException(status_code=400, detail="Verification already submitted")
-    db_ver = Verification(**ver_in.model_dump(), user_id=current_user.id, status="pending")
+    if not current_user.student_id or not current_user.email.lower().endswith(("@lpu.in", "@lpu.edu.in")):
+        raise HTTPException(status_code=400, detail="Use your LPU email address and registration number to verify.")
+
+    # Local-development verification. Replace with LPU SSO or email OTP in production.
+    db_ver = Verification(
+        **ver_in.model_dump(exclude={"status", "admin_notes"}),
+        user_id=current_user.id,
+        status="approved",
+    )
+    current_user.is_verified = True
     db.add(db_ver)
     db.commit()
     db.refresh(db_ver)

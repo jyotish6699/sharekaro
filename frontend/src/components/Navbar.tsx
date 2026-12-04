@@ -59,10 +59,15 @@ export default function Navbar({ isAuthenticated }: { isAuthenticated: boolean }
                 </button>
               </>
             )}
+            {!isAuthenticated && (
+              <Link to="/login" className="rounded-lg bg-primary-600 px-4 py-2 font-semibold text-white transition hover:bg-primary-700">
+                Log in
+              </Link>
+            )}
           </div>
 
           <div className="md:hidden flex items-center gap-2">
-            <button onClick={() => navigate('/login')} className="text-gray-700 hover:text-primary-600">
+            <button onClick={isAuthenticated ? handleLogout : () => navigate('/login')} className="text-gray-700 hover:text-primary-600">
               {isAuthenticated ? 'Logout' : 'Login'}
             </button>
           </div>

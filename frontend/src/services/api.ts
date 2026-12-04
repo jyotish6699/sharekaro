@@ -1,6 +1,6 @@
 import axios, { AxiosError } from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8001';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -177,8 +177,10 @@ export const transactionAPI = {
 export const messageAPI = {
   listConversations: () => api.get('/api/messages/conversations'),
 
-  createConversation: (participant2_id: number) =>
-    api.post('/api/messages/conversations', {}, { params: { participant2_id } }),
+  createConversation: (participant2_id: number, listing_id?: number, listing_title?: string) =>
+    api.post('/api/messages/conversations', {}, {
+      params: { participant2_id, listing_id, listing_title },
+    }),
 
   getMessages: (conversation_id: number) =>
     api.get(`/api/messages/conversations/${conversation_id}/messages`),
