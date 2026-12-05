@@ -11,7 +11,7 @@ class User(BaseModel):
     full_name = Column(String(255), nullable=False)
     role = Column(String(50), default="student", nullable=False)  # student, admin
     is_active = Column(Boolean, default=True, nullable=False)
-    is_verified = Column(Boolean, default=True, nullable=False)  # Legacy field; not used for access control.
+    is_verified = Column(Boolean, default=False, nullable=False)  # LPU verification
     phone = Column(String(20), nullable=True)
     student_id = Column(String(50), nullable=True, index=True)
     department = Column(String(100), nullable=True)
@@ -34,3 +34,4 @@ class User(BaseModel):
     sent_conversations = relationship("Conversation", foreign_keys="Conversation.participant1_id", back_populates="participant1")
     received_conversations = relationship("Conversation", foreign_keys="Conversation.participant2_id", back_populates="participant2")
     reports = relationship("Report", foreign_keys="Report.reporter_id", back_populates="reporter")
+    verification = relationship("Verification", back_populates="user", uselist=False, foreign_keys="Verification.user_id")

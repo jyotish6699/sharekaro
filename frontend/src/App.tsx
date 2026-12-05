@@ -16,24 +16,36 @@ import Transactions from './pages/Transactions';
 import Messages from './pages/Messages';
 import Notifications from './pages/Notifications';
 import AdminDashboard from './pages/AdminDashboard';
+import VerifyAccount from './pages/VerifyAccount';
 
 // Layout
 import Navbar from './components/Navbar';
 import PrivateRoute from './components/PrivateRoute';
 
-function AppRoutes() {
+function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <AppContent />
+      </AuthProvider>
+    </BrowserRouter>
+  );
+}
+
+function AppContent() {
   const { isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) return null;
 
   return (
-    <BrowserRouter>
+    <>
       <Navbar isAuthenticated={isAuthenticated} />
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/dashboard" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
+        <Route path="/verify" element={<PrivateRoute><VerifyAccount /></PrivateRoute>} />
         <Route path="/marketplace" element={<Marketplace />} />
         <Route path="/listings/:id" element={<ListingDetail />} />
         <Route path="/listings/create" element={<PrivateRoute><CreateListing /></PrivateRoute>} />
@@ -46,15 +58,7 @@ function AppRoutes() {
         <Route path="/admin" element={<PrivateRoute><AdminDashboard /></PrivateRoute>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-    </BrowserRouter>
-  );
-}
-
-function App() {
-  return (
-    <AuthProvider>
-      <AppRoutes />
-    </AuthProvider>
+    </>
   );
 }
 

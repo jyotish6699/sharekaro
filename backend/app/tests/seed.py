@@ -1,7 +1,7 @@
 """Seed script for ShareKaro demo data."""
 import sys
 import os
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from sqlalchemy.orm import Session
 from app.database import SessionLocal, engine
@@ -21,6 +21,7 @@ def seed(db: Session):
             full_name="Platform Administrator",
             role="admin",
             is_active=True,
+            is_verified=True,
         )
         db.add(admin)
         db.commit()
@@ -37,6 +38,7 @@ def seed(db: Session):
             "department": "Computer Science",
             "course": "B.Tech CSE",
             "hostel_block": "Block A",
+            "is_verified": True,
         },
         {
             "email": "student2@lpu.edu.in",
@@ -46,6 +48,7 @@ def seed(db: Session):
             "department": "Electronics",
             "course": "B.Tech ECE",
             "hostel_block": "Block B",
+            "is_verified": True,
         },
         {
             "email": "student3@lpu.edu.in",
@@ -55,6 +58,7 @@ def seed(db: Session):
             "department": "Mechanical",
             "course": "B.Tech ME",
             "hostel_block": "Block C",
+            "is_verified": False,
         },
     ]
 
@@ -71,11 +75,12 @@ def seed(db: Session):
                 hostel_block=s["hostel_block"],
                 role="student",
                 is_active=True,
+                is_verified=s["is_verified"],
             )
             db.add(user)
             db.commit()
             db.refresh(user)
-            print(f"Created student: {user.email}")
+            print(f"Created student: {user.email} (verified={user.is_verified})")
 
     # Create predefined categories
     categories = [

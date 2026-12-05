@@ -9,6 +9,7 @@ from app.models.message import Message
 from app.models.notification import Notification
 from app.models.review import Review
 from app.models.report import Report
+from app.models.verification import Verification
 
 __all__ = [
     "User",
@@ -22,4 +23,5 @@ __all__ = [
     "Notification",
     "Review",
     "Report",
+    "Verification",
 ]

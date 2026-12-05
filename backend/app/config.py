@@ -1,4 +1,3 @@
-import json
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from typing import List
 
@@ -40,27 +39,9 @@ class Settings(BaseSettings):
     max_upload_size_mb: int = 10
 
     # CORS
-    cors_origins: str = "http://localhost:5173"
+    cors_origins: List[str] = ["http://localhost:5173"]
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
-
-    @property
-    def allowed_origins(self) -> List[str]:
-        value = self.cors_origins.strip()
-        try:
-            origins = json.loads(value)
-        except json.JSONDecodeError:
-            origins = value.split(",")
-
-        if isinstance(origins, str):
-            origins = [origins]
-        if not isinstance(origins, list) or not all(isinstance(origin, str) for origin in origins):
-            raise ValueError("CORS_ORIGINS must be a comma-separated list or JSON array of strings")
-
-        origins = [origin.strip() for origin in origins]
-        if not origins or any(not origin for origin in origins):
-            raise ValueError("CORS_ORIGINS must contain at least one non-empty origin")
-        return origins
 
 
 settings = Settings()

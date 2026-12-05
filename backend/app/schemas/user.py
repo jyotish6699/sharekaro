@@ -18,7 +18,7 @@ class UserCreate(UserBase):
 
 
 class UserLogin(BaseModel):
-    email: str
+    email: EmailStr
     password: str
 
 
@@ -31,10 +31,10 @@ class UserUpdate(BaseModel):
 
 
 class UserOut(UserBase):
-    email: str
     id: int
     role: str
     is_active: bool
+    is_verified: bool
     student_id: Optional[str] = None
     profile_photo: Optional[str] = None
     average_rating: float

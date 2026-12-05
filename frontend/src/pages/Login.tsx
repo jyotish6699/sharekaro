@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { authAPI, getErrorMessage } from '../services/api';
+import { authAPI } from '../services/api';
 import { Mail, Lock, AlertCircle } from 'lucide-react';
 
 export default function Login() {
@@ -11,7 +11,6 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -24,27 +23,43 @@ export default function Login() {
       const user = me.data;
       localStorage.setItem('user', JSON.stringify(user));
       login(res.data.access_token, user);
-      const from = location.state?.from;
-      const destination = typeof from?.pathname === 'string'
-        ? `${from.pathname}${from.search || ''}${from.hash || ''}`
-        : '/dashboard';
-      navigate(destination, { replace: true });
+      navigate('/dashboard');
     } catch (err: any) {
-      setError(getErrorMessage(err, 'Login failed. Please try again.'));
+      if (!err.response) {
+        setError('Cannot connect to the backend. Start it on http://localhost:8000, then try again.');
+      } else {
+        setError(err.response.data?.detail || 'Login failed. Please check your email and password.');
+      }
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
-      <div className="max-w-md w-full bg-white p-8 rounded-xl shadow-lg border border-gray-100">
+    <div
+      className="min-h-screen flex items-center justify-center px-4 py-16 relative"
+      style={{
+        backgroundImage: `url('https://upload.wikimedia.org/wikipedia/commons/thumb/b/b0/Lovely_Professional_University%2C_Phagwara.jpg/1280px-Lovely_Professional_University%2C_Phagwara.jpg')`,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+      }}
+    >
+      <div className="absolute inset-0 bg-black/55" />
+      <div className="max-w-md w-full bg-white/95 backdrop-blur p-8 rounded-2xl shadow-2xl border border-white relative z-10">
         <div className="text-center mb-8">
-          <div className="bg-primary-600 w-16 h-16 rounded-xl flex items-center justify-center mx-auto mb-4">
-            <Mail size={28} className="text-white" />
+          {/* LPU branding */}
+          <div className="flex items-center justify-center gap-2 mb-3">
+            <span className="text-3xl">🎓</span>
+            <div className="text-left">
+              <span className="block text-[10px] font-bold tracking-widest text-primary-600 uppercase">Lovely Professional University</span>
+              <span className="block text-xl font-black text-gray-900 leading-none">ShareKaro</span>
+            </div>
+          </div>
+          <div className="bg-primary-600 w-14 h-14 rounded-xl flex items-center justify-center mx-auto mb-4 shadow-md">
+            <Mail size={26} className="text-white" />
           </div>
           <h2 className="text-2xl font-bold text-gray-900">Welcome back</h2>
-          <p className="text-gray-600">Sign in to your ShareKaro account</p>
+          <p className="text-gray-500 text-sm">Sign in to your ShareKaro account</p>
         </div>
 
         {error && (
@@ -64,7 +79,7 @@ export default function Login() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
+                placeholder="student@lpu.edu.in"
                 className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none transition"
                 required
               />
@@ -99,13 +114,13 @@ export default function Login() {
 
         <p className="mt-8 text-center text-sm text-gray-600">
           Don&#39;t have an account?{' '}
-          <Link to="/register" state={location.state} className="text-primary-600 font-semibold hover:underline">
+          <Link to="/register" className="text-primary-600 font-semibold hover:underline">
             Sign up
           </Link>
         </p>
 
         <div className="mt-8 text-center text-xs text-gray-400">
-          Demo student: student2@lpu.edu.in / password123<br />
+          Demo accounts: student1@lpu.edu.in / password123<br />
           Admin: admin@sharekaro.local / admin123
         </div>
       </div>

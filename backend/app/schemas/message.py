@@ -9,7 +9,7 @@ class MessageBase(BaseModel):
 
 
 class MessageCreate(MessageBase):
-    conversation_id: int
+    pass  # conversation_id comes from the URL path
 
 
 class MessageOut(MessageBase):
@@ -18,6 +18,15 @@ class MessageOut(MessageBase):
     sender_id: int
     is_read: bool
     created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class ParticipantInfo(BaseModel):
+    id: int
+    full_name: str
+    average_rating: float
+    is_verified: bool
 
     model_config = {"from_attributes": True}
 
@@ -31,5 +40,10 @@ class ConversationOut(ConversationBase):
     id: int
     created_at: datetime
     updated_at: datetime
+    participant1: Optional[ParticipantInfo] = None
+    participant2: Optional[ParticipantInfo] = None
+    listing_id: Optional[int] = None
+    listing_title: Optional[str] = None
+    last_message: Optional[str] = None
 
     model_config = {"from_attributes": True}

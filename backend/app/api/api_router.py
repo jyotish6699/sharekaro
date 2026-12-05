@@ -11,6 +11,7 @@ from app.api.endpoints import (
     notifications,
     reviews,
     reports,
+    verification,
     admin,
 )
 
@@ -26,4 +27,5 @@ api_router.include_router(messages.router, prefix="/messages", tags=["messages"]
 api_router.include_router(notifications.router, prefix="/notifications", tags=["notifications"])
 api_router.include_router(reviews.router, prefix="/reviews", tags=["reviews"])
 api_router.include_router(reports.router, prefix="/reports", tags=["reports"])
+api_router.include_router(verification.router, prefix="/verification", tags=["verification"])
 api_router.include_router(admin.router, prefix="/admin", tags=["admin"])

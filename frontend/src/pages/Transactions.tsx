@@ -1,168 +1,344 @@
-import { useCallback, useEffect, useState } from 'react';
-import { ArrowRight, BadgeCheck, Check, CircleDollarSign, Clock3, PackageCheck, RotateCcw, ShieldCheck } from 'lucide-react';
-import { getAssetUrl, getErrorMessage, transactionAPI } from '../services/api';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import type { Transaction } from '../types';
+import { transactionAPI, reviewAPI, messageAPI } from '../services/api';
+import { List, Star, MessageCircle, ChevronDown, ChevronUp } from 'lucide-react';
 
-const flow = ['requested', 'agreed', 'handed_over', 'received', 'returned', 'completed'];
-const labels: Record<string, string> = {
-  requested: 'Request sent',
-  negotiating: 'Discussing',
-  agreed: 'Accepted',
-  handed_over: 'Handed over',
-  received: 'Received',
-  returned: 'Returned',
-  completed: 'Complete',
-  cancelled: 'Cancelled',
+const STATUS_BADGE: Record<string, string> = {
+  requested:   'bg-blue-100 text-blue-700',
+  negotiating: 'bg-purple-100 text-purple-700',
+  agreed:      'bg-indigo-100 text-indigo-700',
+  handed_over: 'bg-yellow-100 text-yellow-700',
+  received:    'bg-orange-100 text-orange-700',
+  returned:    'bg-teal-100 text-teal-700',
+  completed:   'bg-green-100 text-green-700',
+  cancelled:   'bg-red-100 text-red-700',
 };
 
-export default function Transactions() {
-  const { user } = useAuth();
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [updatingId, setUpdatingId] = useState<number | null>(null);
+const NEXT_ACTIONS: Record<string, { label: string; nextStatus: string; forOwner: boolean; forBorrower: boolean }[]> = {
+  requested: [
+    { label: 'Accept Request', nextStatus: 'agreed', forOwner: true, forBorrower: false },
+    { label: 'Cancel', nextStatus: 'cancelled', forOwner: true, forBorrower: true },
+  ],
+  agreed: [
+    { label: 'Confirm Handover', nextStatus: 'handed_over', forOwner: true, forBorrower: false },
+    { label: 'Cancel', nextStatus: 'cancelled', forOwner: true, forBorrower: true },
+  ],
+  handed_over: [
+    { label: 'Confirm Receipt', nextStatus: 'received', forOwner: false, forBorrower: true },
+  ],
+  received: [
+    { label: 'Mark as Returned', nextStatus: 'returned', forOwner: false, forBorrower: true },
+  ],
+  returned: [
+    { label: 'Complete Transaction', nextStatus: 'completed', forOwner: true, forBorrower: false },
+  ],
+};
+
+interface RatingModalProps {
+  tx: any;
+  currentUserId: number;
+  onDone: () => void;
+  onClose: () => void;
+}
+
+function RatingModal({ tx, currentUserId, onDone, onClose }: RatingModalProps) {
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState('');
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const loadTransactions = useCallback(async () => {
+  const revieweeId = tx.borrower_id === currentUserId ? tx.owner_id : tx.borrower_id;
+
+  const submit = async () => {
     setLoading(true);
     setError('');
     try {
-      const { data } = await transactionAPI.list();
-      setTransactions(data);
-    } catch (loadError) {
-      setError(getErrorMessage(loadError, 'Borrowing activity could not be loaded.'));
+      await reviewAPI.create({
+        transaction_id: tx.id,
+        reviewee_id: revieweeId,
+        rating,
+        comment: comment.trim() || undefined,
+      });
+      onDone();
+    } catch (err: any) {
+      setError(err.response?.data?.detail || 'Failed to submit review.');
     } finally {
       setLoading(false);
     }
-  }, []);
-
-  useEffect(() => {
-    void loadTransactions();
-  }, [loadTransactions]);
-
-  const updateStatus = async (transaction: Transaction, status: string) => {
-    setUpdatingId(transaction.id);
-    setError('');
-    try {
-      await transactionAPI.update(transaction.id, { status });
-      await loadTransactions();
-    } catch (updateError) {
-      setError(getErrorMessage(updateError, 'That update could not be saved.'));
-    } finally {
-      setUpdatingId(null);
-    }
-  };
-
-  const actionsFor = (transaction: Transaction) => {
-    const isOwner = user?.id === transaction.owner_id;
-    if (transaction.status === 'requested') {
-      return isOwner
-        ? [{ status: 'agreed', label: 'Accept request', primary: true }, { status: 'cancelled', label: 'Decline', primary: false }]
-        : [{ status: 'cancelled', label: 'Withdraw request', primary: false }];
-    }
-    if (transaction.status === 'agreed') {
-      return isOwner
-        ? [{ status: 'handed_over', label: 'Confirm handover', primary: true }, { status: 'cancelled', label: 'Cancel agreement', primary: false }]
-        : [{ status: 'cancelled', label: 'Cancel agreement', primary: false }];
-    }
-    if (transaction.status === 'handed_over' && !isOwner) return [{ status: 'received', label: 'Confirm item received', primary: true }];
-    if (transaction.status === 'received' && !isOwner) return [{ status: 'returned', label: 'Mark item returned', primary: true }];
-    if (transaction.status === 'returned' && isOwner) return [{ status: 'completed', label: 'Confirm return', primary: true }];
-    return [];
   };
 
   return (
-    <main className="min-h-screen bg-slate-50">
-      <div className="mx-auto max-w-6xl px-5 py-9 sm:px-8 lg:py-12">
-        <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-          <div>
-            <p className="text-sm font-bold uppercase tracking-[0.18em] text-primary-700">Borrowing, made clear</p>
-            <h1 className="mt-2 text-4xl font-black tracking-tight text-slate-950">Your transactions</h1>
-            <p className="mt-2 text-slate-600">Both students confirm each step, from request to return.</p>
-          </div>
-          <div className="inline-flex items-center gap-2 rounded-xl border border-primary-100 bg-white px-4 py-3 text-xs font-semibold text-slate-600"><ShieldCheck size={16} className="text-primary-700" /> Confirm handovers in person</div>
+    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+      <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6">
+        <h3 className="text-lg font-bold text-gray-900 mb-1">Leave a Rating</h3>
+        <p className="text-gray-500 text-sm mb-5">
+          Rate the other student for transaction #{tx.id} — "{tx.listing_title || `Listing #${tx.listing_id}`}"
+        </p>
+
+        {/* Star selector */}
+        <div className="flex gap-2 mb-5 justify-center">
+          {[1, 2, 3, 4, 5].map((s) => (
+            <button
+              key={s}
+              onClick={() => setRating(s)}
+              className={`text-3xl transition ${s <= rating ? 'text-yellow-400' : 'text-gray-200'}`}
+            >
+              ★
+            </button>
+          ))}
         </div>
 
-        {error && <div role="alert" className="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
-        {loading ? (
-          <div className="mt-8 space-y-4">{[0, 1].map((item) => <div key={item} className="h-52 animate-pulse rounded-3xl bg-slate-200" />)}</div>
-        ) : transactions.length === 0 ? (
-          <section className="mt-8 rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
-            <PackageCheck size={36} className="mx-auto text-primary-600" />
-            <h2 className="mt-4 text-xl font-black text-slate-900">No borrowing activity yet</h2>
-            <p className="mt-2 text-sm text-slate-500">When you request an item or someone requests yours, you’ll see the full handover timeline here.</p>
-            <a href="/marketplace" className="mt-6 inline-flex items-center gap-2 rounded-xl bg-primary-700 px-5 py-3 text-sm font-bold text-white hover:bg-primary-800">Explore items <ArrowRight size={16} /></a>
-          </section>
-        ) : (
-          <div className="mt-8 space-y-5">
-            {transactions.map((transaction) => {
-              const isOwner = user?.id === transaction.owner_id;
-              const actionButtons = actionsFor(transaction);
-              const activeIndex = flow.indexOf(transaction.status);
-              return (
-                <article key={transaction.id} className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-                  <div className="flex flex-col gap-5 p-5 sm:flex-row sm:p-6">
-                    <div className="h-28 w-full shrink-0 overflow-hidden rounded-2xl bg-primary-50 sm:h-28 sm:w-36">
-                      {transaction.listing_image ? <img src={getAssetUrl(transaction.listing_image)} alt={transaction.listing_title} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-primary-400"><PackageCheck size={32} /></div>}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div>
-                          <p className="text-xs font-bold uppercase tracking-[0.15em] text-primary-700">{isOwner ? 'You are lending' : 'You requested to borrow'}</p>
-                          <h2 className="mt-1 text-xl font-black text-slate-950">{transaction.listing_title}</h2>
-                          <p className="mt-1 text-sm text-slate-500">{isOwner ? `Requested by ${transaction.borrower_name}` : `Owner: ${transaction.owner_name}`}</p>
-                        </div>
-                        <span className={`rounded-full px-3 py-1.5 text-xs font-bold ${transaction.status === 'completed' ? 'bg-primary-50 text-primary-800' : transaction.status === 'cancelled' ? 'bg-slate-100 text-slate-600' : 'bg-amber-50 text-amber-800'}`}>
-                          {labels[transaction.status] || transaction.status}
-                        </span>
-                      </div>
-                      <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-600">
-                        <span className="inline-flex items-center gap-1.5"><CircleDollarSign size={16} className="text-primary-700" /> {transaction.agreed_price === 0 ? 'Free to borrow' : `₹${transaction.agreed_price} / day`}</span>
-                        {transaction.security_deposit > 0 && <span>₹{transaction.security_deposit} refundable deposit</span>}
-                        <span className="inline-flex items-center gap-1.5"><Clock3 size={15} /> Started {new Date(transaction.created_at).toLocaleDateString()}</span>
-                        {transaction.end_date && <span className="inline-flex items-center gap-1.5"><Clock3 size={15} /> Expected return {new Date(transaction.end_date).toLocaleString()}</span>}
-                      </div>
-                    </div>
-                  </div>
+        <textarea
+          value={comment}
+          onChange={(e) => setComment(e.target.value)}
+          placeholder="Optional comment about this student's behaviour, communication, etc."
+          rows={3}
+          className="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary-500 outline-none resize-none mb-4"
+        />
 
-                  {transaction.status !== 'cancelled' && (
-                    <div className="border-t border-slate-100 px-5 py-5 sm:px-6">
-                      <ol className="grid grid-cols-3 gap-3 sm:grid-cols-6">
-                        {flow.map((step, index) => {
-                          const complete = activeIndex >= index;
-                          return (
-                            <li key={step} className="flex flex-col items-center text-center">
-                              <span className={`flex h-8 w-8 items-center justify-center rounded-full ${complete ? 'bg-primary-600 text-white' : 'bg-slate-100 text-slate-400'}`}>
-                                {complete ? <Check size={15} /> : <span className="text-xs font-bold">{index + 1}</span>}
-                              </span>
-                              <span className={`mt-2 text-[10px] font-semibold sm:text-xs ${complete ? 'text-primary-800' : 'text-slate-400'}`}>{labels[step]}</span>
-                            </li>
-                          );
-                        })}
-                      </ol>
-                    </div>
-                  )}
-
-                  {actionButtons.length > 0 && (
-                    <div className="flex flex-col gap-3 border-t border-slate-100 bg-slate-50/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-                      <p className="text-xs leading-5 text-slate-500">Only confirm a handover or return after you’ve met and checked the item.</p>
-                      <div className="flex flex-wrap gap-2">
-                        {actionButtons.map((action) => (
-                          <button key={action.status} type="button" onClick={() => updateStatus(transaction, action.status)} disabled={updatingId === transaction.id} className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition disabled:opacity-60 ${action.primary ? 'bg-primary-700 text-white hover:bg-primary-800' : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'}`}>
-                            {action.status === 'completed' ? <BadgeCheck size={16} /> : action.status === 'returned' ? <RotateCcw size={16} /> : <ArrowRight size={16} />}
-                            {updatingId === transaction.id ? 'Saving…' : action.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                  {transaction.status === 'completed' && <div className="flex items-center gap-2 border-t border-primary-100 bg-primary-50 px-6 py-4 text-sm font-semibold text-primary-900"><BadgeCheck size={18} /> Return confirmed by both students. Thanks for sharing!</div>}
-                </article>
-              );
-            })}
-          </div>
+        {error && (
+          <p className="text-red-600 text-sm mb-3">{error}</p>
         )}
+
+        <div className="flex gap-3">
+          <button
+            onClick={onClose}
+            className="flex-1 py-2.5 border border-gray-300 rounded-xl text-gray-700 hover:bg-gray-50 transition text-sm font-medium"
+          >
+            Skip
+          </button>
+          <button
+            onClick={submit}
+            disabled={loading}
+            className="flex-1 py-2.5 bg-primary-600 text-white rounded-xl hover:bg-primary-700 transition text-sm font-semibold disabled:opacity-50"
+          >
+            {loading ? 'Submitting…' : 'Submit Rating'}
+          </button>
+        </div>
       </div>
-    </main>
+    </div>
+  );
+}
+
+export default function Transactions() {
+  const { user } = useAuth();
+  const [txs, setTxs] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [expanded, setExpanded] = useState<number | null>(null);
+  const [ratingTx, setRatingTx] = useState<any>(null);
+  const [actionLoading, setActionLoading] = useState<number | null>(null);
+
+  useEffect(() => { load(); }, []);
+
+  const load = async () => {
+    setLoading(true);
+    try { setTxs((await transactionAPI.list()).data); } catch {}
+    setLoading(false);
+  };
+
+  const updateStatus = async (txId: number, nextStatus: string) => {
+    setActionLoading(txId);
+    try {
+      await transactionAPI.update(txId, { status: nextStatus });
+      await load();
+    } catch (err: any) {
+      alert(err.response?.data?.detail || 'Action failed');
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const openChat = async (tx: any) => {
+    const otherId = tx.borrower_id === user?.id ? tx.owner_id : tx.borrower_id;
+    try {
+      const res = await messageAPI.createConversation(
+        otherId,
+        tx.listing_id,
+        tx.listing_title,
+      );
+      window.location.href = `/messages?conv=${res.data.id}`;
+    } catch {}
+  };
+
+  if (!user) return <div className="text-center py-20">Please log in.</div>;
+
+  const incoming = txs.filter((t) => t.owner_id === user.id && t.status !== 'completed' && t.status !== 'cancelled');
+  const outgoing = txs.filter((t) => t.borrower_id === user.id);
+
+  return (
+    <div className="min-h-screen bg-gray-50 p-4">
+      <div className="max-w-4xl mx-auto space-y-8">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Transactions</h1>
+          <p className="text-gray-600">Manage your borrow/rent requests</p>
+        </div>
+
+        {/* ── Incoming requests (owner view) ──────────── */}
+        {incoming.length > 0 && (
+          <section>
+            <h2 className="text-lg font-bold text-gray-800 mb-3 flex items-center gap-2">
+              Incoming Requests
+              <span className="bg-primary-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
+                {incoming.length}
+              </span>
+            </h2>
+            <div className="space-y-3">
+              {incoming.map((t) => (
+                <TxCard
+                  key={t.id}
+                  t={t}
+                  user={user}
+                  expanded={expanded === t.id}
+                  onToggle={() => setExpanded(expanded === t.id ? null : t.id)}
+                  onAction={updateStatus}
+                  onChat={openChat}
+                  onRate={() => setRatingTx(t)}
+                  actionLoading={actionLoading === t.id}
+                />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* ── My requests (borrower view) ──────────── */}
+        <section>
+          <h2 className="text-lg font-bold text-gray-800 mb-3">My Requests</h2>
+          {loading && <p className="text-gray-400 text-sm">Loading…</p>}
+          {!loading && outgoing.length === 0 && (
+            <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-12 text-center">
+              <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <List size={28} className="text-gray-400" />
+              </div>
+              <p className="text-gray-500">No requests yet.</p>
+              <Link to="/marketplace" className="mt-3 inline-block text-primary-600 font-medium hover:underline text-sm">
+                Browse Marketplace →
+              </Link>
+            </div>
+          )}
+          <div className="space-y-3">
+            {outgoing.map((t) => (
+              <TxCard
+                key={t.id}
+                t={t}
+                user={user}
+                expanded={expanded === t.id}
+                onToggle={() => setExpanded(expanded === t.id ? null : t.id)}
+                onAction={updateStatus}
+                onChat={openChat}
+                onRate={() => setRatingTx(t)}
+                actionLoading={actionLoading === t.id}
+              />
+            ))}
+          </div>
+        </section>
+      </div>
+
+      {/* Rating modal */}
+      {ratingTx && (
+        <RatingModal
+          tx={ratingTx}
+          currentUserId={user.id}
+          onDone={() => { setRatingTx(null); load(); }}
+          onClose={() => setRatingTx(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+interface TxCardProps {
+  t: any;
+  user: any;
+  expanded: boolean;
+  onToggle: () => void;
+  onAction: (id: number, status: string) => void;
+  onChat: (tx: any) => void;
+  onRate: () => void;
+  actionLoading: boolean;
+}
+
+function TxCard({ t, user, expanded, onToggle, onAction, onChat, onRate, actionLoading }: TxCardProps) {
+  const isOwner = t.owner_id === user.id;
+  const actions = (NEXT_ACTIONS[t.status] || []).filter((a) =>
+    isOwner ? a.forOwner : a.forBorrower
+  );
+  const badgeCls = STATUS_BADGE[t.status] || 'bg-gray-100 text-gray-700';
+  const canRate = t.status === 'completed';
+
+  return (
+    <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+      <div
+        className="p-4 flex items-center justify-between cursor-pointer hover:bg-gray-50 transition"
+        onClick={onToggle}
+      >
+        <div className="flex-1">
+          <p className="font-semibold text-gray-900 text-sm">
+            {t.listing_title || `Listing #${t.listing_id}`}
+          </p>
+          <p className="text-xs text-gray-500 mt-0.5">
+            {isOwner ? `Borrower: ${t.borrower_name || `#${t.borrower_id}`}` : `Owner: ${t.owner_name || `#${t.owner_id}`}`}
+            {' · '}₹{t.agreed_price}
+            {t.security_deposit > 0 ? ` + ₹${t.security_deposit} deposit` : ''}
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${badgeCls}`}>
+            {t.status.replace('_', ' ')}
+          </span>
+          {expanded ? <ChevronUp size={16} className="text-gray-400" /> : <ChevronDown size={16} className="text-gray-400" />}
+        </div>
+      </div>
+
+      {expanded && (
+        <div className="border-t border-gray-100 p-4 space-y-4">
+          {/* Dates */}
+          {(t.start_date || t.end_date) && (
+            <div className="flex gap-4 text-sm text-gray-600">
+              {t.start_date && <span>From: {new Date(t.start_date).toLocaleDateString()}</span>}
+              {t.end_date && <span>To: {new Date(t.end_date).toLocaleDateString()}</span>}
+            </div>
+          )}
+
+          {/* Action buttons */}
+          {actions.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {actions.map((a) => (
+                <button
+                  key={a.nextStatus}
+                  onClick={() => onAction(t.id, a.nextStatus)}
+                  disabled={actionLoading}
+                  className={`px-4 py-2 rounded-lg text-sm font-semibold transition disabled:opacity-50 ${
+                    a.nextStatus === 'cancelled'
+                      ? 'border border-red-300 text-red-600 hover:bg-red-50'
+                      : 'bg-primary-600 text-white hover:bg-primary-700'
+                  }`}
+                >
+                  {actionLoading ? 'Updating…' : a.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Message + Rate buttons */}
+          <div className="flex gap-2 flex-wrap">
+            <button
+              onClick={() => onChat(t)}
+              className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50 transition"
+            >
+              <MessageCircle size={15} /> Message
+            </button>
+            {canRate && (
+              <button
+                onClick={onRate}
+                className="flex items-center gap-2 px-4 py-2 bg-yellow-50 border border-yellow-300 text-yellow-700 rounded-lg text-sm font-medium hover:bg-yellow-100 transition"
+              >
+                <Star size={15} /> Rate this student
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

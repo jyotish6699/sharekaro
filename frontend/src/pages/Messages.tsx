@@ -1,160 +1,245 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Send, UserRound } from 'lucide-react';
-import { getErrorMessage, messageAPI, userAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
-
-interface Conversation {
-  id: number;
-  participant1_id: number;
-  participant2_id: number;
-}
-
-interface Message {
-  id: number;
-  sender_id: number;
-  content: string;
-  created_at: string;
-}
+import { messageAPI } from '../services/api';
+import { MessageCircle, Send, User as UserIcon, CheckCheck } from 'lucide-react';
 
 export default function Messages() {
   const { user } = useAuth();
   const [searchParams] = useSearchParams();
-  const [conversations, setConversations] = useState<Conversation[]>([]);
-  const [selected, setSelected] = useState<Conversation | null>(null);
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [names, setNames] = useState<Record<number, string>>({});
+  const [convs, setConvs] = useState<any[]>([]);
+  const [sel, setSel] = useState<any>(null);
+  const [msgs, setMsgs] = useState<any[]>([]);
   const [content, setContent] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
-  const [error, setError] = useState('');
-  const userId = user?.id;
-
-  const partnerId = (conversation: Conversation) => conversation.participant1_id === userId ? conversation.participant2_id : conversation.participant1_id;
-  const partnerName = (conversation: Conversation) => names[partnerId(conversation)] || `Student #${partnerId(conversation)}`;
-
-  const openConversation = async (conversation: Conversation) => {
-    setSelected(conversation);
-    setError('');
-    try {
-      const { data } = await messageAPI.getMessages(conversation.id);
-      setMessages(data);
-    } catch (loadError) {
-      setError(getErrorMessage(loadError, 'Messages could not be loaded.'));
-    }
-  };
+  const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!userId) return;
-    let active = true;
-    const initialize = async () => {
-      setLoading(true);
-      setError('');
-      try {
-        let { data: items } = await messageAPI.listConversations();
-        const requestedConversationId = Number(searchParams.get('conversation'));
-        const requestedUserId = Number(searchParams.get('user'));
-        if (requestedConversationId && !items.some((item: Conversation) => item.id === requestedConversationId)) {
-          throw new Error('That conversation is not available to your account.');
-        }
-        if (!requestedConversationId && requestedUserId && requestedUserId !== userId) {
-          await messageAPI.createConversation(requestedUserId);
-          ({ data: items } = await messageAPI.listConversations());
-        }
-        if (!active) return;
-        setConversations(items);
-        const partnerIds: number[] = [...new Set<number>(items.map((item: Conversation) => item.participant1_id === userId ? item.participant2_id : item.participant1_id))];
-        const userResults = await Promise.all(partnerIds.map(async (id) => {
-          const response = await userAPI.getUser(id);
-          return [id, response.data.full_name] as const;
-        }));
-        if (!active) return;
-        setNames(Object.fromEntries(userResults));
-        const target = requestedConversationId
-          ? items.find((item: Conversation) => item.id === requestedConversationId)
-          : requestedUserId
-            ? items.find((item: Conversation) => partnerIds.includes(requestedUserId) && (item.participant1_id === requestedUserId || item.participant2_id === requestedUserId))
-            : null;
-        if (target) await openConversation(target);
-      } catch (loadError) {
-        if (active) setError(getErrorMessage(loadError, 'Conversations could not be loaded.'));
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
-    void initialize();
-    return () => { active = false; };
-  }, [searchParams, userId]);
+    loadConversations();
+  }, []);
 
-  const send = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!content.trim() || !selected || sending) return;
-    setSending(true);
-    setError('');
+  // Auto-select a conversation when navigated here with ?conv=id
+  useEffect(() => {
+    const convId = searchParams.get('conv');
+    if (convId && convs.length > 0) {
+      const found = convs.find((c) => String(c.id) === convId);
+      if (found) selectConv(found);
+    }
+  }, [convs, searchParams]);
+
+  // Poll for new messages every 5 seconds when a conversation is open
+  useEffect(() => {
+    if (!sel) return;
+    const id = setInterval(() => loadMsgs(sel.id), 5000);
+    return () => clearInterval(id);
+  }, [sel]);
+
+  const loadConversations = async () => {
+    setLoading(true);
     try {
-      await messageAPI.sendMessage(selected.id, { content: content.trim() });
+      const res = await messageAPI.listConversations();
+      setConvs(res.data);
+    } catch {}
+    setLoading(false);
+  };
+
+  const selectConv = (c: any) => {
+    setSel(c);
+    loadMsgs(c.id);
+  };
+
+  const loadMsgs = async (id: number) => {
+    try {
+      const res = await messageAPI.getMessages(id);
+      setMsgs(res.data);
+      setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 50);
+    } catch {}
+  };
+
+  const send = async () => {
+    if (!content.trim() || !sel || sending) return;
+    setSending(true);
+    try {
+      await messageAPI.sendMessage(sel.id, { content: content.trim() });
       setContent('');
-      await openConversation(selected);
-    } catch (sendError) {
-      setError(getErrorMessage(sendError, 'Your message could not be sent.'));
-    } finally {
-      setSending(false);
+      await loadMsgs(sel.id);
+    } catch {}
+    setSending(false);
+  };
+
+  const handleKey = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      send();
     }
   };
 
-  if (!user) return <div className="py-20 text-center">Please log in.</div>;
+  const getOtherParticipant = (c: any) => {
+    if (!user) return null;
+    return c.participant1_id === user.id ? c.participant2 : c.participant1;
+  };
+
+  if (!user) return <div className="text-center py-20">Please log in.</div>;
 
   return (
-    <main className="min-h-screen bg-slate-50">
-      <div className="mx-auto max-w-6xl px-5 py-9 sm:px-8 lg:py-12">
-        <p className="text-sm font-bold uppercase tracking-[0.18em] text-primary-700">Student to student</p>
-        <h1 className="mt-2 text-4xl font-black tracking-tight text-slate-950">Messages</h1>
-        <p className="mt-2 text-slate-600">Coordinate item details and safe campus handovers.</p>
-        {error && <div role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
+    <div className="min-h-screen bg-gray-50 p-4">
+      <div className="max-w-5xl mx-auto">
+        <div className="mb-6">
+          <h1 className="text-2xl font-bold text-gray-900">Messages</h1>
+          <p className="text-gray-600">Conversations with other students</p>
+        </div>
 
-        <div className="mt-7 flex min-h-[65vh] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm lg:flex-row">
-          <aside className="flex max-h-60 flex-col border-b border-slate-100 lg:max-h-none lg:w-[320px] lg:border-b-0 lg:border-r">
-            <div className="border-b border-slate-100 bg-slate-50 px-5 py-4"><h2 className="font-black text-slate-900">Conversations</h2></div>
-            <div className="flex-1 overflow-y-auto p-3">
-              {loading ? <p className="p-5 text-center text-sm text-slate-500">Loading conversations…</p> : conversations.length === 0 ? <p className="p-5 text-center text-sm text-slate-500">No conversations yet. Contact an item owner to start one.</p> : (
-                <div className="space-y-1">
-                  {conversations.map((conversation) => (
-                    <button key={conversation.id} type="button" onClick={() => void openConversation(conversation)} className={`flex w-full items-center gap-3 rounded-xl p-3 text-left transition ${selected?.id === conversation.id ? 'bg-primary-50 text-primary-900' : 'text-slate-700 hover:bg-slate-50'}`}>
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-100 text-primary-700"><UserRound size={19} /></span>
-                      <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold">{partnerName(conversation)}</span><span className="text-xs text-slate-400">Student conversation</span></span>
-                    </button>
-                  ))}
+        <div className="flex flex-col lg:flex-row gap-6" style={{ height: '72vh' }}>
+
+          {/* ── Conversation list ──────────────────────────── */}
+          <div className="lg:w-1/3 bg-white rounded-xl border border-gray-100 shadow-sm flex flex-col overflow-hidden">
+            <div className="p-4 border-b border-gray-100 bg-gray-50">
+              <h3 className="font-bold text-gray-900">Conversations</h3>
+            </div>
+            <div className="flex-1 overflow-y-auto">
+              {loading && (
+                <p className="text-center text-gray-400 py-8 text-sm">Loading…</p>
+              )}
+              {!loading && convs.length === 0 && (
+                <div className="flex flex-col items-center justify-center h-full text-center px-6 py-12">
+                  <MessageCircle size={36} className="text-gray-300 mb-3" />
+                  <p className="text-gray-500 text-sm">No conversations yet.</p>
+                  <p className="text-gray-400 text-xs mt-1">
+                    Open a listing and click "Message Owner" to start one.
+                  </p>
                 </div>
               )}
-            </div>
-          </aside>
-
-          <section className="flex min-h-[420px] flex-1 flex-col">
-            {!selected ? <div className="flex flex-1 flex-col items-center justify-center px-6 text-center text-slate-400"><Send size={30} className="text-primary-300" /><p className="mt-3 text-sm">Choose a conversation to view messages.</p></div> : (
-              <>
-                <header className="flex items-center gap-3 border-b border-slate-100 bg-slate-50 px-5 py-4">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-100 text-primary-700"><UserRound size={19} /></span>
-                  <div><h2 className="font-bold text-slate-900">{partnerName(selected)}</h2><p className="text-xs text-slate-500">ShareKaro student</p></div>
-                </header>
-                <div className="flex-1 space-y-3 overflow-y-auto p-5">
-                  {messages.length === 0 ? <p className="pt-8 text-center text-sm text-slate-400">Say hello and coordinate the details.</p> : messages.map((message) => (
-                    <div key={message.id} className={`flex ${message.sender_id === user.id ? 'justify-end' : 'justify-start'}`}>
-                      <div className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-6 sm:max-w-[70%] ${message.sender_id === user.id ? 'rounded-br-md bg-primary-700 text-white' : 'rounded-bl-md bg-slate-100 text-slate-800'}`}>
-                        <p className="whitespace-pre-wrap break-words">{message.content}</p>
-                        <p className="mt-1 text-right text-[10px] opacity-60">{new Date(message.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
+              {!loading && convs.map((c: any) => {
+                const other = getOtherParticipant(c);
+                const isActive = sel?.id === c.id;
+                return (
+                  <div
+                    key={c.id}
+                    onClick={() => selectConv(c)}
+                    className={`p-4 cursor-pointer border-b border-gray-50 hover:bg-gray-50 transition ${
+                      isActive ? 'bg-primary-50 border-l-4 border-l-primary-500' : ''
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-primary-100 rounded-full flex items-center justify-center flex-shrink-0">
+                        <UserIcon size={18} className="text-primary-600" />
                       </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-semibold text-gray-900 truncate">
+                          {other?.full_name || `Student #${c.participant1_id === user.id ? c.participant2_id : c.participant1_id}`}
+                        </p>
+                        {c.listing_title && (
+                          <p className="text-xs text-primary-600 truncate">📦 {c.listing_title}</p>
+                        )}
+                        {c.last_message && (
+                          <p className="text-xs text-gray-400 truncate">{c.last_message}</p>
+                        )}
+                      </div>
+                      {other?.average_rating > 0 && (
+                        <span className="text-xs text-yellow-600 font-medium flex-shrink-0">
+                          ★ {other.average_rating.toFixed(1)}
+                        </span>
+                      )}
                     </div>
-                  ))}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* ── Chat window ───────────────────────────────── */}
+          <div className="lg:flex-1 bg-white rounded-xl border border-gray-100 shadow-sm flex flex-col overflow-hidden">
+            {!sel ? (
+              <div className="flex-1 flex flex-col items-center justify-center text-gray-400 gap-3">
+                <MessageCircle size={48} className="text-gray-200" />
+                <p className="text-sm">Select a conversation to start messaging</p>
+              </div>
+            ) : (
+              <>
+                {/* Header */}
+                <div className="p-4 border-b border-gray-100 bg-gray-50 flex items-center gap-3">
+                  <div className="w-10 h-10 bg-primary-100 rounded-full flex items-center justify-center">
+                    <UserIcon size={18} className="text-primary-600" />
+                  </div>
+                  <div className="flex-1">
+                    {(() => {
+                      const other = getOtherParticipant(sel);
+                      return (
+                        <>
+                          <h3 className="font-semibold text-gray-900 text-sm">
+                            {other?.full_name || 'Student'}
+                            {other?.is_verified && (
+                              <span className="ml-2 text-xs text-green-600 font-normal">✓ Verified</span>
+                            )}
+                          </h3>
+                          {sel.listing_title && (
+                            <p className="text-xs text-primary-600">re: {sel.listing_title}</p>
+                          )}
+                        </>
+                      );
+                    })()}
+                  </div>
                 </div>
-                <form onSubmit={send} className="flex gap-2 border-t border-slate-100 bg-slate-50 p-4">
-                  <input aria-label="Message" value={content} onChange={(event) => setContent(event.target.value)} placeholder="Write a message…" className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100" />
-                  <button type="submit" disabled={!content.trim() || sending} aria-label="Send message" className="inline-flex items-center gap-2 rounded-xl bg-primary-700 px-4 py-3 text-sm font-bold text-white transition hover:bg-primary-800 disabled:cursor-not-allowed disabled:opacity-50"><Send size={17} /><span className="hidden sm:inline">{sending ? 'Sending…' : 'Send'}</span></button>
-                </form>
+
+                {/* Messages */}
+                <div className="flex-1 overflow-y-auto p-4 space-y-3">
+                  {msgs.length === 0 && (
+                    <p className="text-center text-gray-400 text-sm py-8">
+                      No messages yet — say hello!
+                    </p>
+                  )}
+                  {msgs.map((m: any) => {
+                    const isMe = m.sender_id === user.id;
+                    return (
+                      <div
+                        key={m.id}
+                        className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}
+                      >
+                        <div
+                          className={`max-w-[75%] px-4 py-2.5 rounded-2xl ${
+                            isMe
+                              ? 'bg-primary-600 text-white rounded-br-sm'
+                              : 'bg-gray-100 text-gray-900 rounded-bl-sm'
+                          }`}
+                        >
+                          <p className="text-sm leading-relaxed">{m.content}</p>
+                          <div className={`text-[10px] mt-1 flex items-center gap-1 ${isMe ? 'text-white/60 justify-end' : 'text-gray-400'}`}>
+                            {new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            {isMe && <CheckCheck size={10} />}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                  <div ref={bottomRef} />
+                </div>
+
+                {/* Input */}
+                <div className="p-4 border-t border-gray-100 bg-gray-50">
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={content}
+                      onChange={(e) => setContent(e.target.value)}
+                      onKeyDown={handleKey}
+                      placeholder="Type a message… (Enter to send)"
+                      className="flex-1 px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary-500 outline-none text-sm"
+                    />
+                    <button
+                      onClick={send}
+                      disabled={!content.trim() || sending}
+                      className="bg-primary-600 text-white px-5 py-3 rounded-xl hover:bg-primary-700 transition flex items-center gap-2 disabled:opacity-50"
+                    >
+                      <Send size={18} />
+                    </button>
+                  </div>
+                </div>
               </>
             )}
-          </section>
+          </div>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

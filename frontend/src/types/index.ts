@@ -4,6 +4,7 @@ export interface User {
   full_name: string;
   role: string;
   is_active: boolean;
+  is_verified: boolean;
   phone?: string | null;
   department?: string | null;
   course?: string | null;
@@ -81,10 +82,6 @@ export interface Transaction {
   listing_id: number;
   borrower_id: number;
   owner_id: number;
-  listing_title: string;
-  listing_image?: string | null;
-  borrower_name: string;
-  owner_name: string;
   status: string;
   agreed_price: number;
   security_deposit: number;

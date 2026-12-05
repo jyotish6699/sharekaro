@@ -4,12 +4,17 @@ from sqlalchemy.orm import sessionmaker
 
 from app.config import settings
 
-# Use the DATABASE_URL env var if present, otherwise fall back to settings
+# Use PostgreSQL when DATABASE_URL is provided. SQLite keeps local development
+# self-contained, so the application can run without a separate database server.
 import os
 
-DATABASE_URL = os.getenv("DATABASE_URL", settings.database_url)
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./sharekaro.db")
 
-engine = create_engine(DATABASE_URL, pool_pre_ping=True)
+engine_options = {"pool_pre_ping": True}
+if DATABASE_URL.startswith("sqlite"):
+    engine_options["connect_args"] = {"check_same_thread": False}
+
+engine = create_engine(DATABASE_URL, **engine_options)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 Base = declarative_base()

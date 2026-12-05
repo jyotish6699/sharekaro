@@ -25,20 +25,3 @@ class Transaction(BaseModel):
     owner = relationship("User", foreign_keys=[owner_id], back_populates="transactions_as_owner")
     reviews = relationship("Review", back_populates="transaction")
     messages = relationship("Message", back_populates="transaction")
-
-    @property
-    def listing_title(self):
-        return self.listing.title
-
-    @property
-    def listing_image(self):
-        primary = next((image for image in self.listing.images if image.is_primary), None)
-        return primary.image_url if primary else None
-
-    @property
-    def borrower_name(self):
-        return self.borrower.full_name
-
-    @property
-    def owner_name(self):
-        return self.owner.full_name

@@ -14,6 +14,22 @@ router = APIRouter()
 
 @router.post("/register", response_model=UserOut)
 def register(user_in: UserCreate, db: Session = Depends(get_db)):
+    # Enforce LPU email domain
+    if not user_in.email.lower().endswith("@lpu.edu.in"):
+        raise HTTPException(
+            status_code=400,
+            detail="Only LPU email addresses (@lpu.edu.in) are allowed to register.",
+        )
+
+    # Validate student ID format (8 digits)
+    if user_in.student_id:
+        import re
+        if not re.match(r"^\d{8}$", user_in.student_id.strip()):
+            raise HTTPException(
+                status_code=400,
+                detail="Student ID must be exactly 8 digits (e.g. 12345678).",
+            )
+
     # Check if email exists
     existing = db.query(User).filter(User.email == user_in.email).first()
     if existing:
@@ -37,6 +53,7 @@ def register(user_in: UserCreate, db: Session = Depends(get_db)):
         student_id=user_in.student_id,
         role="student",
         is_active=True,
+        is_verified=False,
     )
     db.add(db_user)
     db.commit()
