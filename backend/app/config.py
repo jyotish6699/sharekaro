@@ -31,9 +31,6 @@ class Settings(BaseSettings):
             f"@{self.database_host}:{self.database_port}/{self.database_name}"
         )
 
-    # AI (Google Gemini) - optional
-    gemini_api_key: str = ""
-
     # Image storage
     local_storage_path: str = "./uploads"
     max_upload_size_mb: int = 10
