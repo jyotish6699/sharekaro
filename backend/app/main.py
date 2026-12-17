@@ -3,14 +3,9 @@ import os
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.database import engine, Base, get_db
 from app.api.api_router import api_router
-
-# Create all database tables (development convenience; Alembic used for migrations)
-Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="ShareKaro API", version="1.0.0")
 

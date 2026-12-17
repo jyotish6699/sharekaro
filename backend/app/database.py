@@ -8,11 +8,9 @@ from app.config import settings
 # self-contained, so the application can run without a separate database server.
 import os
 
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./sharekaro.db")
+DATABASE_URL = settings.database_url
 
 engine_options = {"pool_pre_ping": True}
-if DATABASE_URL.startswith("sqlite"):
-    engine_options["connect_args"] = {"check_same_thread": False}
 
 engine = create_engine(DATABASE_URL, **engine_options)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
