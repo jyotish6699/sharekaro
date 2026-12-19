@@ -15,10 +15,10 @@ router = APIRouter()
 @router.post("/register", response_model=UserOut)
 def register(user_in: UserCreate, db: Session = Depends(get_db)):
     # Enforce LPU email domain
-    if not user_in.email.lower().endswith("@lpu.edu.in"):
+    if not user_in.email.lower().endswith("@lpu.in"):
         raise HTTPException(
             status_code=400,
-            detail="Only LPU email addresses (@lpu.edu.in) are allowed to register.",
+            detail="Only LPU email addresses (@lpu.in) are allowed to register.",
         )
 
     # Validate student ID format (8 digits)

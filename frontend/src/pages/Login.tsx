@@ -18,10 +18,12 @@ export default function Login() {
     setLoading(true);
     try {
       const res = await authAPI.login({ email, password });
-      localStorage.setItem('token', res.data.access_token);
-      const me = await authAPI.getMe();
+  
+      const token = res.data.access_token;
+
+      const me = await authAPI.getMe(token);
       const user = me.data;
-      localStorage.setItem('user', JSON.stringify(user));
+      
       login(res.data.access_token, user);
       navigate('/dashboard');
     } catch (err: any) {
@@ -120,7 +122,7 @@ export default function Login() {
         </p>
 
         <div className="mt-8 text-center text-xs text-gray-400">
-          Demo accounts: student1@lpu.edu.in / password123<br />
+          Demo accounts: student1@lpu.in / password123<br />
           Admin: admin@sharekaro.local / admin123
         </div>
       </div>
