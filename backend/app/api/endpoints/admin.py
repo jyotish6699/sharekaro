@@ -10,7 +10,7 @@ from app.models.report import Report
 from app.models.verification import Verification
 from app.models.category import Category
 from app.schemas.user import UserOut
-from app.api.deps import get_admin_user
+from app.api.deps.deps import get_admin_user
 
 router = APIRouter()
 

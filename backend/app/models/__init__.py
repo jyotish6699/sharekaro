@@ -9,10 +9,11 @@ from app.models.message import Message
 from app.models.notification import Notification
 from app.models.review import Review
 from app.models.report import Report
-from app.models.verification import Verification
+from app.models.user_session import UserSession
 
 __all__ = [
     "User",
+    "UserSession",
     "Category",
     "Listing",
     "ListingImage",
@@ -23,5 +24,4 @@ __all__ = [
     "Notification",
     "Review",
     "Report",
-    "Verification",
 ]

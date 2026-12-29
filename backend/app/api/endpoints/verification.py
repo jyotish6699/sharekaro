@@ -6,7 +6,7 @@ from app.database import get_db
 from app.models.verification import Verification
 from app.models.user import User
 from app.schemas.verification import VerificationCreate, VerificationUpdate, VerificationOut
-from app.api.deps import get_current_active_user, get_current_verified_user, get_admin_user
+from app.api.deps.deps import get_current_active_user, get_current_verified_user, get_admin_user
 
 router = APIRouter()
 

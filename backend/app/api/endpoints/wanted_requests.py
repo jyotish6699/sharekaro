@@ -7,7 +7,7 @@ from app.models.wanted_request import WantedRequest
 from app.models.category import Category
 from app.models.user import User
 from app.schemas.wanted_request import WantedRequestCreate, WantedRequestUpdate, WantedRequestOut
-from app.api.deps import get_current_active_user
+from app.api.deps.deps import get_current_active_user
 
 router = APIRouter()
 

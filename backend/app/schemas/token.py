@@ -1,11 +1,11 @@
 from pydantic import BaseModel
-from typing import Optional
 
 
-class Token(BaseModel):
+class TokenResponse(BaseModel):
     access_token: str
-    token_type: str
+    token_type: str = "bearer"
+    csrf_token: str
 
 
-class TokenData(BaseModel):
-    user_id: Optional[int] = None
+class TokenPayload(BaseModel):
+    sub: str | None = None

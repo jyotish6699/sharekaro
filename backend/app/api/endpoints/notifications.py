@@ -6,7 +6,7 @@ from app.database import get_db
 from app.models.notification import Notification
 from app.models.user import User
 from app.schemas.notification import NotificationCreate, NotificationOut
-from app.api.deps import get_current_active_user, get_admin_user
+from app.api.deps.deps import get_current_active_user, get_admin_user
 
 router = APIRouter()
 

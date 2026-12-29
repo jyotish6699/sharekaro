@@ -11,7 +11,7 @@ from app.models.category import Category
 from app.schemas.listing import (
     ListingCreate, ListingUpdate, ListingOut, ListingListOut, ListingImageOut
 )
-from app.api.deps import get_current_active_user, get_admin_user
+from app.api.deps.deps import get_current_active_user, get_admin_user
 from app.config import settings
 
 router = APIRouter()

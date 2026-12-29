@@ -227,8 +227,3 @@ class Transaction(BaseModel):
         "Review",
         back_populates="transaction"
     )
-
-    reviews = relationship(
-        "Review",
-        back_populates="transaction",
-    )

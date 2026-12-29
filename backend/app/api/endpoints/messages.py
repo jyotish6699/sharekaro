@@ -8,7 +8,7 @@ from app.models.message import Message
 from app.models.notification import Notification
 from app.models.user import User
 from app.schemas.message import MessageCreate, MessageOut, ConversationOut
-from app.api.deps import get_current_active_user
+from app.api.deps.deps import get_current_active_user
 
 router = APIRouter()
 

@@ -1,54 +1,32 @@
-from pydantic import BaseModel, EmailStr, Field
-from typing import Optional
 from datetime import datetime
+from pydantic import BaseModel, ConfigDict, EmailStr
 
-
-class UserBase(BaseModel):
-    email: EmailStr
-    full_name: str
-    phone: Optional[str] = None
-    department: Optional[str] = None
-    course: Optional[str] = None
-    hostel_block: Optional[str] = None
-
-
-class UserCreate(UserBase):
-    password: str = Field(..., min_length=6)
-    student_id: Optional[str] = None
-
-
-class UserLogin(BaseModel):
-    email: EmailStr
-    password: str
-
-
-class UserUpdate(BaseModel):
-    full_name: Optional[str] = None
-    phone: Optional[str] = None
-    department: Optional[str] = None
-    course: Optional[str] = None
-    hostel_block: Optional[str] = None
-
-
-class UserOut(UserBase):
+class UserResponse(BaseModel):
     id: int
-    role: str
+    email: EmailStr
+    username: str
+    display_name: str
+
     is_active: bool
-    is_verified: bool
-    student_id: Optional[str] = None
-    profile_photo: Optional[str] = None
-    average_rating: float
-    completed_transactions: int
-    active_listings: int
+    is_email_verified: bool
+    role: str
+
+    country: str | None = None
+    state: str | None = None
+    locality: str | None = None
+    bio: str | None = None
+    profile_photo: str | None = None
+
     created_at: datetime
+    updated_at: datetime
 
-    model_config = {"from_attributes": True}
-
-
-class Token(BaseModel):
-    access_token: str
-    token_type: str
+    model_config = ConfigDict(from_attributes=True)
 
 
-class TokenData(BaseModel):
-    user_id: Optional[int] = None
+class UserProfileUpdate(BaseModel):
+    display_name: str | None = None
+    country: str | None = None
+    state: str | None = None
+    locality: str | None = None
+    bio: str | None = None
+    profile_photo: str | None = None

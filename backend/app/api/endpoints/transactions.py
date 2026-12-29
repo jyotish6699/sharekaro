@@ -9,7 +9,7 @@ from app.models.listing import Listing
 from app.models.notification import Notification
 from app.models.user import User
 from app.schemas.transaction import TransactionCreate, TransactionUpdate, TransactionOut
-from app.api.deps import get_current_active_user, get_current_verified_user, get_admin_user
+from app.api.deps.deps import get_current_active_user, get_current_verified_user, get_admin_user
 
 router = APIRouter()
 

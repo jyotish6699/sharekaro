@@ -1,6 +1,10 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from typing import List
+from pathlib import Path
 
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+ENV_FILE = PROJECT_ROOT / ".env"
 
 class Settings(BaseSettings):
     # Application
@@ -37,8 +41,20 @@ class Settings(BaseSettings):
 
     # CORS
     cors_origins: List[str] = ["http://localhost:5173"]
+    auth_trusted_origins: list[str]
 
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    # Google OAuth
+    google_client_id: str | None = None
+    google_client_secret: str | None = None
+    google_redirect_uri: str | None = None
+
+    session_secret_key: str
+
+    model_config = SettingsConfigDict(
+        env_file=ENV_FILE, 
+        env_file_encoding="utf-8", 
+        extra="ignore",
+    )
 
 
 settings = Settings()

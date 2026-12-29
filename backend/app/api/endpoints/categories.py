@@ -6,7 +6,7 @@ from app.database import get_db
 from app.models.category import Category
 from app.models.user import User
 from app.schemas.category import CategoryOut, CategoryCreate, CategoryUpdate
-from app.api.deps import get_current_active_user, get_admin_user
+from app.api.deps.deps import get_current_active_user, get_admin_user
 
 router = APIRouter()
 

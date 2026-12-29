@@ -3,11 +3,19 @@ import os
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.sessions import SessionMiddleware
 
 from app.config import settings
 from app.api.api_router import api_router
 
 app = FastAPI(title="ShareKaro API", version="1.0.0")
+
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=settings.session_secret_key,
+    same_site="lax",
+    https_only=settings.app_env == "production",
+)
 
 # CORS
 app.add_middleware(

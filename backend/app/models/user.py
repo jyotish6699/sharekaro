@@ -112,3 +112,11 @@ class User(BaseModel):
         foreign_keys="Report.reported_user_id",
         back_populates="reported_user",
     )
+
+    # Authentication sessions
+    sessions = relationship(
+        "UserSession",
+        back_populates="user",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )

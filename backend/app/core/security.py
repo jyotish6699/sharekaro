@@ -1,6 +1,8 @@
 from datetime import datetime, timedelta, timezone
 from jose import JWTError, jwt
 import bcrypt
+import hashlib
+import secrets
 
 from app.config import settings
 
@@ -32,3 +34,23 @@ def decode_access_token(token: str):
         return payload
     except JWTError:
         return None
+
+
+def create_refresh_token() -> str:
+    return secrets.token_urlsafe(64)
+
+
+def hash_refresh_token(token: str) -> str:
+    return hashlib.sha256(
+        token.encode("utf-8")
+    ).hexdigest()
+
+
+def create_csrf_token() -> str:
+    return secrets.token_urlsafe(32)
+
+
+def hash_csrf_token(token: str) -> str:
+    return hashlib.sha256(
+        token.encode("utf-8")
+    ).hexdigest()

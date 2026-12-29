@@ -6,7 +6,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.api.deps import get_db
+from app.api.deps.deps import get_db
 from app.core.security import create_access_token, get_password_hash
 from app.database import Base
 from app.main import app
